@@ -1,65 +1,104 @@
-import Image from "next/image";
+"use client"
+
+import { useState, useEffect } from "react"
+import JsonInput from "@/components/JsonInput/JsonInput"
+import TreeVisualization from "@/components/TreeVisualization/TreeVisualization"
+import { parseJSON } from "@/lib/json-parser"
 
 export default function Home() {
+  const [jsonData, setJsonData] = useState<any>(null)
+  const [error, setError] = useState<string>("")
+  const [isDarkMode, setIsDarkMode] = useState(false)
+
+  // ✅ Apply dark mode
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDarkMode)
+  }, [isDarkMode])
+
+  const handleVisualize = (input: string) => {
+    try {
+      const parsed = parseJSON(input)
+      setJsonData(parsed)
+      setError("")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid JSON")
+      setJsonData(null)
+    }
+  }
+
+  const handleReset = () => {
+    setJsonData(null)
+    setError("")
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="min-h-screen bg-gradient-to-b from-white to-slate-100 dark:from-slate-950 dark:to-slate-900 transition-colors duration-300">
+      {/* Header */}
+      <header className="sticky top-0 z-50 backdrop-blur-lg bg-white/70 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+            JSON Tree Visualizer
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="group relative inline-flex items-center gap-2 px-3 py-2 rounded-full border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+            aria-label="Toggle dark mode"
+          >
+            <div className="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full relative transition-all">
+              <div
+                className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${
+                  isDarkMode ? "right-0.5" : "left-0.5"
+                }`}
+              />
+            </div>
+            <span className="text-sm text-slate-700 dark:text-slate-300 hidden sm:block">
+              {isDarkMode ? "Light" : "Dark"} Mode
+            </span>
+          </button>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-6 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Panel */}
+          <div className="lg:col-span-1">
+            <div className="rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-lg p-6">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+                Enter JSON
+              </h2>
+              <JsonInput
+                onVisualize={handleVisualize}
+                onReset={handleReset}
+                error={error}
+              />
+            </div>
+          </div>
+
+          {/* Right Panel */}
+          <div className="lg:col-span-2">
+            <div className="rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-lg p-6 h-full">
+              {jsonData ? (
+                <TreeVisualization data={jsonData} isDarkMode={isDarkMode} />
+              ) : (
+                <div className="h-96 lg:h-[600px] flex items-center justify-center text-center bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 transition-colors">
+                  <p className="text-slate-500 dark:text-slate-400 text-base">
+                    {error
+                      ? `❌ ${error}`
+                      : "Paste or type your JSON to visualize its structure here"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="text-center py-6 text-sm text-slate-500 dark:text-slate-400">
+        Built by Nirmal V G using Next.js & Tailwind CSS
+      </footer>
     </div>
-  );
+  )
 }
